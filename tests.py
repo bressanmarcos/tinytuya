@@ -3804,15 +3804,17 @@ class TestVacuumDevice(unittest.TestCase):
     def test_basic_commands_and_status_helpers(self):
         d = VacuumDevice('DEVICE_ID_HERE', 'IP_ADDRESS_HERE', LOCAL_KEY, version=3.5)
         d.set_value = MagicMock(return_value={})
-        d.pause(); d.resume(); d.dock(); d.find(); d.set_suction('strong')
+        d.pause(); d.resume(); d.dock(); d.find(); d.set_suction('closed'); d.set_cistern('closed')
         self.assertEqual(
             [c.args for c in d.set_value.call_args_list],
-            [('2', True), ('2', False), ('3', True), ('11', True), ('9', 'strong')])
+            [('2', True), ('2', False), ('3', True), ('11', True), ('9', 'closed'), ('10', 'closed')])
         self.assertIn('Error', d.set_suction('turbo'))
-        status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal'}}
+        self.assertIn('Error', d.set_cistern('flood'))
+        status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal', '10': 'closed'}}
         self.assertEqual(d.get_battery(status), 84)
         self.assertEqual(d.get_state(status), 'cleaning')
         self.assertEqual(d.get_mode(status), 'select_room')
+        self.assertEqual(d.get_cistern(status), 'closed')
         self.assertEqual(d.status_json(status)['Battery'], 84)
 
 

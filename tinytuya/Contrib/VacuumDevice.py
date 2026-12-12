@@ -16,7 +16,8 @@
         pause() / resume()
         dock()                      # return to charging dock
         find()                      # beep to locate the robot
-        set_suction(level)          # 'gentle', 'normal' or 'strong'
+        set_suction(level)          # 'closed', 'gentle', 'normal' or 'strong'
+        set_cistern(level)          # 'closed', 'low', 'middle' or 'high'
         clean_rooms(room_ids, times=1)
         clean_spot(x, y)
         clean_zone(zones, times=1)  # zones = list of polygons of (x, y)
@@ -192,13 +193,14 @@ class VacuumDevice(Device):
     DPS_CLEAN_TIME = '6'      # minutes
     DPS_CLEAN_AREA = '7'      # m^2
     DPS_BATTERY = '8'         # percent
-    DPS_SUCTION = '9'         # enum: gentle/normal/strong
-    DPS_CISTERN = '10'        # mop water level
+    DPS_SUCTION = '9'         # enum: closed/gentle/normal/strong
+    DPS_CISTERN = '10'        # enum: closed/low/middle/high (mop water)
     DPS_SEEK = '11'           # bool: find robot (beep)
     DPS_COMMAND_TRANS = '15'  # raw base64 command_trans frame
     DPS_REQUEST = '16'        # enum: get_map/get_path/get_both
 
-    SUCTION_LEVELS = ('gentle', 'normal', 'strong')
+    SUCTION_LEVELS = ('closed', 'gentle', 'normal', 'strong')
+    CISTERN_LEVELS = ('closed', 'low', 'middle', 'high')
     MODES = ('smart', 'zone', 'pose', 'part', 'select_room', 'goto_charge')
 
     # Seconds to wait between the command_trans frame, the mode change and
@@ -218,6 +220,7 @@ class VacuumDevice(Device):
             "Mode": dps.get(self.DPS_MODE),
             "Battery": dps.get(self.DPS_BATTERY),
             "Suction": dps.get(self.DPS_SUCTION),
+            "Cistern": dps.get(self.DPS_CISTERN),
             "CleanTime": dps.get(self.DPS_CLEAN_TIME),
             "CleanArea": dps.get(self.DPS_CLEAN_AREA),
         }
@@ -233,6 +236,9 @@ class VacuumDevice(Device):
 
     def get_suction(self, status_data=None):
         return self._dps(status_data).get(self.DPS_SUCTION)
+
+    def get_cistern(self, status_data=None):
+        return self._dps(status_data).get(self.DPS_CISTERN)
 
     def get_clean_time(self, status_data=None):
         return self._dps(status_data).get(self.DPS_CLEAN_TIME)
@@ -262,6 +268,14 @@ class VacuumDevice(Device):
                 "set_suction: level must be one of %s." % (', '.join(self.SUCTION_LEVELS),)
             )
         return self.set_value(self.DPS_SUCTION, level)
+
+    def set_cistern(self, level):
+        if level not in self.CISTERN_LEVELS:
+            return error_json(
+                ERR_RANGE,
+                "set_cistern: level must be one of %s." % (', '.join(self.CISTERN_LEVELS),)
+            )
+        return self.set_value(self.DPS_CISTERN, level)
 
     def set_mode(self, mode):
         if mode not in self.MODES:
