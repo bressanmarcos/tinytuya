@@ -14,7 +14,7 @@
 import tinytuya
 
 # Preferred import pattern — import each module directly from tinytuya.Contrib
-from tinytuya.Contrib import ThermostatDevice, TemperatureUnit, InverterHeatPumpDevice
+from tinytuya.Contrib import ThermostatDevice, TemperatureUnit, InverterHeatPumpDevice, VacuumDevice
 
 print("TinyTuya (Contrib Import Test) [%s]\n" % tinytuya.__version__)
 
@@ -29,6 +29,10 @@ for i in Contrib.DeviceTypes:
 print("   Test ThermostatDevice init(): ")
 # Use the preferred import pattern (not Contrib.ThermostatDevice)
 d = ThermostatDevice("abcdefghijklmnop123456", "172.28.321.475", "1234567890123abc")
+
+print("   Test VacuumDevice init(): ")
+vacuum = VacuumDevice.VacuumDevice("abcdefghijklmnop123456", "172.28.321.475", "1234567890123abc", version=3.5)
+assert VacuumDevice.encode_room_clean([11]) == "qgAEFAEBCyE="
 
 import time
 import os

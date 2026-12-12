@@ -22,6 +22,8 @@ import base64
 import tinytuya
 from tinytuya.Contrib.RFRemoteControlDevice import RFRemoteControlDevice
 from tinytuya.Contrib.IRRemoteControlDevice import IRRemoteControlDevice
+from tinytuya.Contrib import VacuumDevice as VacuumModule
+from tinytuya.Contrib.VacuumDevice import VacuumDevice
 from tinytuya.core import message_helper as mh
 from tinytuya.core.exceptions import DecodeError
 from tinytuya.core.error_helper import ERR_CONNECT, ERR_JSON, ERR_PAYLOAD, ERR_TIMEOUT
@@ -3759,6 +3761,59 @@ def _contrib_modules():
 
 def _api_md_contrib_table():
     return re.findall(r'^\| `(\w+)` \| `(\w+)` \|', '\n'.join(l for _, l in _api_md_sections()['Contrib Modules']), re.M)
+
+
+class TestVacuumDevice(unittest.TestCase):
+    def test_encode_room_clean_vectors(self):
+        # Validated live on a KaBuM K1100: room 11, 1 pass
+        self.assertEqual(VacuumModule.encode_room_clean([11]), 'qgAEFAEBCyE=')
+        self.assertEqual(VacuumModule.encode_room_clean([2, 7, 11], times=2), 'qgAGFAIDAgcLLQ==')
+
+    def test_encode_frame_checksum_and_length(self):
+        frame = base64.b64decode(VacuumModule.encode_room_clean([1, 2, 3]))
+        self.assertEqual(frame[:2], b'\xaa\x00')
+        self.assertEqual(frame[2], len(frame) - 4)  # command + data
+        self.assertEqual(frame[-1], sum(frame[3:-1]) % 256)
+
+    def test_encode_spot_zone_reset_vectors(self):
+        self.assertEqual(VacuumModule.encode_spot_clean(0, 0), 'qgAFFgAAAAAW')
+        self.assertEqual(VacuumModule.encode_spot_clean(1.0, 2.0), 'qgAFFgAK/+sK')
+        self.assertEqual(
+            VacuumModule.encode_zone_clean(
+                [VacuumModule.rect_to_zone_points(0, 0, 2, 3)]),
+            'qgAUKAEBBAAAAAAAFAAAABT/4QAA/+EW')
+        self.assertEqual(VacuumModule.encode_reset_map(), 'qgACQgFD')
+
+    def test_encode_validation(self):
+        with self.assertRaises(ValueError):
+            VacuumModule.encode_room_clean([])
+        with self.assertRaises(ValueError):
+            VacuumModule.encode_room_clean([256])
+        with self.assertRaises(ValueError):
+            VacuumModule.encode_zone_clean([])
+
+    def test_clean_rooms_sequence(self):
+        d = VacuumDevice('DEVICE_ID_HERE', 'IP_ADDRESS_HERE', LOCAL_KEY, version=3.5)
+        d.COMMAND_DELAY = 0
+        d.set_value = MagicMock(return_value={})
+        d.clean_rooms([11])
+        self.assertEqual(
+            [c.args for c in d.set_value.call_args_list],
+            [('15', 'qgAEFAEBCyE='), ('4', 'select_room'), ('1', True)])
+
+    def test_basic_commands_and_status_helpers(self):
+        d = VacuumDevice('DEVICE_ID_HERE', 'IP_ADDRESS_HERE', LOCAL_KEY, version=3.5)
+        d.set_value = MagicMock(return_value={})
+        d.pause(); d.resume(); d.dock(); d.find(); d.set_suction('strong')
+        self.assertEqual(
+            [c.args for c in d.set_value.call_args_list],
+            [('2', True), ('2', False), ('3', True), ('11', True), ('9', 'strong')])
+        self.assertIn('Error', d.set_suction('turbo'))
+        status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal'}}
+        self.assertEqual(d.get_battery(status), 84)
+        self.assertEqual(d.get_state(status), 'cleaning')
+        self.assertEqual(d.get_mode(status), 'select_room')
+        self.assertEqual(d.status_json(status)['Battery'], 84)
 
 
 class TestApiContract(unittest.TestCase):

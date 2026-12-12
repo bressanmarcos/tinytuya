@@ -272,6 +272,31 @@ print(device.get_operating_mode())
 print(device.get_current_temperature())
 
 ```
+### VacuumDevice
+
+* VacuumDevice - A community-contributed Python module to add support for Tuya WiFi laser robot vacuums, including select-room, spot and zone cleaning via the `command_trans` DPS
+* Author: [Marcos Bressan](https://github.com/bressanmarcos)
+* Tested: KaBuM! Smart K1100 (protocol 3.5, local control)
+* Note: room ids come from the map stored on the device / in the vendor app; this module does not download maps or room labels.
+* Example: [examples/Contrib/VacuumDevice-example.py](https://github.com/jasonacox/tinytuya/blob/master/examples/Contrib/VacuumDevice-example.py)
+
+```python
+from tinytuya.Contrib import VacuumDevice
+
+vacuum = VacuumDevice.VacuumDevice(
+      dev_id='YOUR_DEV_ID',
+      address='192.168.XX.YY',      # Or set to 'Auto' to auto-discover IP address
+      local_key='YOUR_LOCAL_KEY',
+      version=3.5)
+
+# Print all known values
+print(vacuum.status_json())
+
+# Clean room 11 once (room ids are specific to your map)
+vacuum.clean_rooms([11], times=1)
+vacuum.dock()
+```
+
 ## Submit Your Device
 
 * We welcome new device modules!
