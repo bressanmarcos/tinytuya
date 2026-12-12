@@ -3810,6 +3810,9 @@ class TestVacuumDevice(unittest.TestCase):
             [('2', True), ('2', False), ('3', True), ('11', True), ('9', 'closed'), ('10', 'closed')])
         self.assertIn('Error', d.set_suction('turbo'))
         self.assertIn('Error', d.set_cistern('flood'))
+        d.set_value.reset_mock(); d.set_dust_collection(2)
+        self.assertEqual([c.args for c in d.set_value.call_args_list], [('37', 2), ('38', True)])
+        self.assertIn('Error', d.set_dust_collection(9))
         status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal', '10': 'closed'}}
         self.assertEqual(d.get_battery(status), 84)
         self.assertEqual(d.get_state(status), 'cleaning')

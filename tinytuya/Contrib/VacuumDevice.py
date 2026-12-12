@@ -18,6 +18,7 @@
         find()                      # beep to locate the robot
         set_suction(level)          # 'closed', 'gentle', 'normal' or 'strong'
         set_cistern(level)          # 'closed', 'low', 'middle' or 'high'
+        set_dust_collection(num)    # auto-empty every N cleans (0-4), or None to disable
         clean_rooms(room_ids, times=1)
         clean_spot(x, y)
         clean_zone(zones, times=1)  # zones = list of polygons of (x, y)
@@ -198,6 +199,8 @@ class VacuumDevice(Device):
     DPS_SEEK = '11'           # bool: find robot (beep)
     DPS_COMMAND_TRANS = '15'  # raw base64 command_trans frame
     DPS_REQUEST = '16'        # enum: get_map/get_path/get_both
+    DPS_DUST_NUM = '37'       # int 0-4: auto-empty every N cleans
+    DPS_DUST_SWITCH = '38'    # bool: auto-empty enabled
 
     SUCTION_LEVELS = ('closed', 'gentle', 'normal', 'strong')
     CISTERN_LEVELS = ('closed', 'low', 'middle', 'high')
@@ -276,6 +279,21 @@ class VacuumDevice(Device):
                 "set_cistern: level must be one of %s." % (', '.join(self.CISTERN_LEVELS),)
             )
         return self.set_value(self.DPS_CISTERN, level)
+
+    def get_dust_collection(self, status_data=None):
+        dps = self._dps(status_data)
+        if not dps.get(self.DPS_DUST_SWITCH):
+            return None
+        return dps.get(self.DPS_DUST_NUM)
+
+    def set_dust_collection(self, num):
+        if num is None:
+            return self.set_value(self.DPS_DUST_SWITCH, False)
+        if not isinstance(num, int) or not 0 <= num <= 4:
+            return error_json(ERR_RANGE, "set_dust_collection: num must be 0-4 or None")
+        result = self.set_value(self.DPS_DUST_NUM, num)
+        self.set_value(self.DPS_DUST_SWITCH, True)
+        return result
 
     def set_mode(self, mode):
         if mode not in self.MODES:
