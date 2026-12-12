@@ -3820,6 +3820,9 @@ class TestVacuumDevice(unittest.TestCase):
             [('26', 50), ('25', True), ('27', True), ('39', True), ('12', 'forward'), ('22', True)])
         self.assertIn('Error', d.set_volume(101))
         self.assertIn('Error', d.direction('back'))
+        self.assertEqual(d.get_fault_labels({'dps': {'28': 0b101}}),
+                         ['low_power', 'wheel_trap'])
+        self.assertIn('Error', d.set_language('klingon'))
         status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal', '10': 'closed'}}
         self.assertEqual(d.get_battery(status), 84)
         self.assertEqual(d.get_state(status), 'cleaning')
