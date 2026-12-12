@@ -3813,6 +3813,13 @@ class TestVacuumDevice(unittest.TestCase):
         d.set_value.reset_mock(); d.set_dust_collection(2)
         self.assertEqual([c.args for c in d.set_value.call_args_list], [('37', 2), ('38', True)])
         self.assertIn('Error', d.set_dust_collection(9))
+        d.set_value.reset_mock()
+        d.set_volume(50); d.set_do_not_disturb(True); d.set_break_clean(True)
+        d.set_customize_mode(True); d.direction('forward'); d.reset_filter()
+        self.assertEqual([c.args for c in d.set_value.call_args_list],
+            [('26', 50), ('25', True), ('27', True), ('39', True), ('12', 'forward'), ('22', True)])
+        self.assertIn('Error', d.set_volume(101))
+        self.assertIn('Error', d.direction('back'))
         status = {'dps': {'5': 'cleaning', '4': 'select_room', '8': 84, '9': 'normal', '10': 'closed'}}
         self.assertEqual(d.get_battery(status), 84)
         self.assertEqual(d.get_state(status), 'cleaning')

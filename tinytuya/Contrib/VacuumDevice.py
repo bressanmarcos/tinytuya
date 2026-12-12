@@ -19,6 +19,10 @@
         set_suction(level)          # 'closed', 'gentle', 'normal' or 'strong'
         set_cistern(level)          # 'closed', 'low', 'middle' or 'high'
         set_dust_collection(num)    # auto-empty every N cleans (0-4), or None to disable
+        set_volume(pct) / set_do_not_disturb(on) / set_break_clean(on)
+        set_customize_mode(on) / direction(cmd)  # forward/turn_left/turn_right/stop
+        reset_edge_brush() / reset_roll_brush() / reset_filter() / reset_duster_cloth()
+        get_consumables() / get_fault() / get_totals()
         clean_rooms(room_ids, times=1)
         clean_spot(x, y)
         clean_zone(zones, times=1)  # zones = list of polygons of (x, y)
@@ -201,6 +205,23 @@ class VacuumDevice(Device):
     DPS_REQUEST = '16'        # enum: get_map/get_path/get_both
     DPS_DUST_NUM = '37'       # int 0-4: auto-empty every N cleans
     DPS_DUST_SWITCH = '38'    # bool: auto-empty enabled
+    DPS_DIRECTION = '12'      # enum: forward/turn_left/turn_right/stop
+    DPS_EDGE_BRUSH = '17'     # consumable life left, minutes
+    DPS_RESET_EDGE = '18'     # bool: reset edge brush life
+    DPS_ROLL_BRUSH = '19'     # consumable life left, minutes
+    DPS_RESET_ROLL = '20'     # bool: reset roll brush life
+    DPS_FILTER = '21'         # consumable life left, minutes
+    DPS_RESET_FILTER = '22'   # bool: reset filter life
+    DPS_DUSTER = '23'         # consumable life left, minutes
+    DPS_RESET_DUSTER = '24'   # bool: reset duster cloth life
+    DPS_DISTURB = '25'        # bool: do not disturb
+    DPS_VOLUME = '26'         # int 0-100 percent
+    DPS_BREAK_CLEAN = '27'    # bool: resume cleaning after recharge
+    DPS_FAULT = '28'          # bitmap fault codes
+    DPS_TOTAL_AREA = '29'     # lifetime m^2
+    DPS_TOTAL_COUNT = '30'    # lifetime clean count
+    DPS_TOTAL_TIME = '31'     # lifetime minutes
+    DPS_CUSTOMIZE = '39'      # bool: per-room customize mode
 
     SUCTION_LEVELS = ('closed', 'gentle', 'normal', 'strong')
     CISTERN_LEVELS = ('closed', 'low', 'middle', 'high')
@@ -294,6 +315,60 @@ class VacuumDevice(Device):
         result = self.set_value(self.DPS_DUST_NUM, num)
         self.set_value(self.DPS_DUST_SWITCH, True)
         return result
+
+    def get_consumables(self, status_data=None):
+        dps = self._dps(status_data)
+        return {
+            'edge_brush': dps.get(self.DPS_EDGE_BRUSH),
+            'roll_brush': dps.get(self.DPS_ROLL_BRUSH),
+            'filter': dps.get(self.DPS_FILTER),
+            'duster_cloth': dps.get(self.DPS_DUSTER),
+        }
+
+    def get_fault(self, status_data=None):
+        return self._dps(status_data).get(self.DPS_FAULT)
+
+    def get_totals(self, status_data=None):
+        dps = self._dps(status_data)
+        return {
+            'area': dps.get(self.DPS_TOTAL_AREA),
+            'count': dps.get(self.DPS_TOTAL_COUNT),
+            'time': dps.get(self.DPS_TOTAL_TIME),
+        }
+
+    def get_volume(self, status_data=None):
+        return self._dps(status_data).get(self.DPS_VOLUME)
+
+    def set_volume(self, pct):
+        if not isinstance(pct, int) or not 0 <= pct <= 100:
+            return error_json(ERR_RANGE, "set_volume: pct must be 0-100")
+        return self.set_value(self.DPS_VOLUME, pct)
+
+    def set_do_not_disturb(self, on):
+        return self.set_value(self.DPS_DISTURB, bool(on))
+
+    def set_break_clean(self, on):
+        return self.set_value(self.DPS_BREAK_CLEAN, bool(on))
+
+    def set_customize_mode(self, on):
+        return self.set_value(self.DPS_CUSTOMIZE, bool(on))
+
+    def direction(self, cmd):
+        if cmd not in ('forward', 'turn_left', 'turn_right', 'stop'):
+            return error_json(ERR_RANGE, "direction: cmd must be forward/turn_left/turn_right/stop")
+        return self.set_value(self.DPS_DIRECTION, cmd)
+
+    def reset_edge_brush(self):
+        return self.set_value(self.DPS_RESET_EDGE, True)
+
+    def reset_roll_brush(self):
+        return self.set_value(self.DPS_RESET_ROLL, True)
+
+    def reset_filter(self):
+        return self.set_value(self.DPS_RESET_FILTER, True)
+
+    def reset_duster_cloth(self):
+        return self.set_value(self.DPS_RESET_DUSTER, True)
 
     def set_mode(self, mode):
         if mode not in self.MODES:
