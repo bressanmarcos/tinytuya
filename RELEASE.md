@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New features
+* **Contrib/VacuumDevice**: new community module for Tuya laser robot vacuums (tested on the KaBuM! Smart K1100, protocol 3.5) with start/pause/dock/find, suction control and select-room, spot and zone cleaning via the `command_trans` DPS. Room ids come from the device map/app; the module does not download maps or labels. By @bressanmarcos.
 * **Payloads: opt-in `preserve_spaces`**: the new `preserve_spaces` constructor option and `set_preserve_spaces(True)` keep spaces inside payload JSON (string values, and gateway sub-device ids like `15 87 03 B7` that some RF bridges use and that fail with `devid not found` when stripped), compacting only the separators; the default still removes every space. IR/RF Contrib sends now serialize their nested command compactly, so their bytes are the same either way. Via [#777](https://github.com/jasonacox/tinytuya/pull/777) by @empeee.
 
 ### Bug fixes

@@ -1047,6 +1047,7 @@ Community-contributed device modules in `tinytuya/Contrib/`:
 | `InverterHeatPumpDevice` | `InverterHeatPumpDevice` | Inverter heat pump |
 | `AtorchTemperatureControllerDevice` | `AtorchTemperatureControllerDevice` | Temperature controller |
 | `ColorfulX7Device` | `ColorfulX7Device` | Colorful X7 LED controller |
+| `VacuumDevice` | `VacuumDevice` | Laser robot vacuum (e.g. KaBuM K1100) |
 
 ### Usage
 
