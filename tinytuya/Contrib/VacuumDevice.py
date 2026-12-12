@@ -24,7 +24,7 @@
         reset_edge_brush() / reset_roll_brush() / reset_filter() / reset_duster_cloth()
         get_consumables() / get_fault() / get_totals()
         # mapped but NOT live-tested (destructive or raw/unknown format):
-        reset_map() / set_language(lang) / set_timer_raw(b64) / set_disturb_time_raw(b64)
+        reset_map() / set_disturb_time_raw(b64)
         clean_rooms(room_ids, times=1)
         clean_spot(x, y)
         clean_zone(zones, times=1)  # zones = list of polygons of (x, y)
@@ -230,9 +230,6 @@ class VacuumDevice(Device):
     DPS_VOICE = '35'          # raw voice pack data
     DPS_LANGUAGE = '36'       # enum: voice language
     DPS_PATH = '14'           # raw path_data (not emitted locally on K1100)
-    LANGUAGES = ('chinese_simplified', 'chinese_traditional', 'english',
-                 'german', 'french', 'russian', 'spanish', 'korean',
-                 'latin', 'portuguese', 'japanese', 'italian')
     FAULT_LABELS = ('low_power', 'poweroff', 'wheel_trap', 'cannot_upgrade',
                     'collision_stuck', 'dust_station_full', 'tile_error',
                     'lidar_speed_err', 'lidar_cover', 'lidar_point_err',
@@ -394,17 +391,6 @@ class VacuumDevice(Device):
         fault = self.get_fault(status_data) or 0
         return [label for bit, label in enumerate(self.FAULT_LABELS)
                 if fault & (1 << bit)]
-
-    def set_language(self, lang):
-        # not live-tested
-        if lang not in self.LANGUAGES:
-            return error_json(ERR_RANGE, "set_language: unknown language %r" % (lang,))
-        return self.set_value(self.DPS_LANGUAGE, lang)
-
-    def set_timer_raw(self, frame_b64):
-        # device_timer raw frame; format decoded from app captures but
-        # local writes were not accepted on the K1100 - not live-tested
-        return self.set_value(self.DPS_TIMER, frame_b64)
 
     def set_disturb_time_raw(self, frame_b64):
         # raw format unknown - not live-tested
