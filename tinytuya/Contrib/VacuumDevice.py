@@ -33,6 +33,15 @@
         encode_reset_map()
 
  Notes
+    The DPS used here (1 switch_go, 2 pause, 3 switch_charge, 4 mode,
+    5 status, 15 command_trans, 16 request) are the required datapoints
+    of Tuya's standard laser robot vacuum solution (category 'sd'), so
+    this should work on other OEM models built on that solution, not
+    just the K1100.  Optional DPS vary by model though: suction enum
+    values, the seek/find DPS and extra station features differ, so
+    check your device's DPS (e.g. with the wizard / cloud functions)
+    if something does not respond.
+
     Room ids and map coordinates come from the map stored on the device /
     in the vendor app or cloud.  This module does NOT download maps or room
     labels; you must obtain the room ids elsewhere (e.g. from the app).
